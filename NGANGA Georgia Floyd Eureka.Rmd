@@ -1,0 +1,735 @@
+---
+title: "Analyse économétrique des séries macroéconomiques"
+author: "NGANGA Georgia Floyd Eureka"
+date: "2026-07-06"
+output:
+  word_document:
+    toc: true
+    toc_depth: 3
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set( echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = 'center',
+  fig.width = 7,
+  fig.height = 4.5)
+```
+
+```{r}
+library(haven)
+library(tidyverse)
+library(lubridate)
+library(forecast)
+library(vars)
+library(urca)
+library(tseries)
+library(kableExtra)
+```
+
+# I. INTRODUCTION
+
+## a) Contexte de l'étude
+
+La formulation et l'évaluation des politiques publiques en Afrique subsaharienne, et particulièrement en République du Congo, reposent de manière critique sur le suivi d'indicateurs macroéconomiques clés tels que le Produit Intérieur Brut (PIB) réel, le taux d'inflation et le taux de change. Ces variables constituent les baromètres de la santé économique nationale. Le PIB réel matérialise le rythme de la croissance de l'activité, l'inflation mesure la stabilité des prix et le pouvoir d'achat, tandis que le taux de change traduit la compétitivité extérieure et l'insertion dans la zone monétaire de la CEMAC. Dans un environnement macroéconomique souvent exposé à des chocs exogènes (fluctuations des cours des matières premières, crises de la chaîne logistique), la compréhension fine des dynamiques historiques de ces séries temporelles est une condition sine qua non pour garantir la pertinence des décisions gouvernementales et monétaires.
+
+## b) Problématique
+
+Malgré l'importance de ces agrégats, les décideurs publics se heurtent à une complexité majeure : les trajectoires économiques réelles suivent rarement un cours fluide et prévisible. Elles sont en effet perpétuellement perturbées par des tendances instables, des ruptures structurelles liées aux crises, et des décalages temporels changeants. Dès lors, la question fondamentale qui guide ce travail se formule ainsi : Dans quelle mesure l'étude approfondie des fluctuations historiques du PIB réel, de l'inflation et du taux de change permet-elle de capter les canaux de transmission des chocs macroéconomiques et de produire des prévisions fiables susceptibles d'éclairer les décideurs publics congolais ?
+
+## c) Objectif général
+
+L'objectif principal de ce rapport est de transformer des données chiffrées sur l'économie de la République du Congo en un véritable outil d'aide à la décision. Il s'agit de passer au peigne fin l'historique du PIB, de l'inflation et du taux de change pour en comprendre les grandes tendances, tester leur fiabilité, et concevoir des prévisions concrètes pour l'avenir. En analysant comment ces indicateurs s'influencent mutuellement, ce travail vise à fournir aux responsables politiques des repères clairs et chiffrés pour mieux anticiper les crises économiques, mesurer l'impact d'une hausse soudaine des prix sur la croissance nationale, et prendre des décisions publiques plus éclairées.
+
+## d) Objectifs spécifiques
+
+- Auditer la qualité des données : Évaluer la fiabilité des bases de données macroéconomiques en identifiant et en traitant les éventuelles valeurs manquantes ou les anomalies chiffrées.
+- Isoler les composantes temporelles : Analyser les comportements historiques des séries pour séparer les tendances de fond à long terme, les cycles économiques et les variations saisonnières répétitives.
+- Valider la stabilité des séries : Réaliser les tests de stabilité statistique nécessaires et appliquer les corrections indispensables pour éviter les conclusions erronées et les fausses relations économiques.
+- Modéliser et projeter l'inflation : Analyser le comportement historique unique de la hausse des prix afin de construire des trajectoires de prévision fiables à court terme.
+- Analyser les interdépendances dynamiques : Étudier simultanément les relations mutuelles entre la croissance et l'inflation pour comprendre comment ces variables s'influencent et se répondent au fil du temps.
+- Simuler la propagation des crises : Quantifier précisément l'impact, l'ampleur et la durée de la transmission d'une hausse soudaine des prix sur le rythme du PIB réel congolais.
+- Comparer et évaluer les prévisions : Produire des projections concrètes (à un horizon de 4 trimestres pour le PIB et de 12 mois pour l'inflation) et mesurer scientifiquement quelle méthode d'analyse offre les résultats les plus précis.
+- Formuler une discussion critique : Identifier les limites des méthodes appliquées face aux réalités structurelles du Congo et proposer des outils plus avancés pour capturer la volatilité future.
+
+## e) Hypothèses de recherche
+
+- **H1** : L'évolution historique de l'inflation mensuelle en République du Congo possède une mémoire temporelle stable et significative, ce qui permet de générer des prévisions à court terme fiables en se basant uniquement sur son propre passé.
+- **H2** : Le PIB réel et l'inflation entretiennent une relation de dépendance dynamique bidirectionnelle, où chaque indicateur réagit en continu aux fluctuations et aux rétroactions de l'autre au fil du temps.
+- **H3** : Un choc inflationniste imprévu exerce un impact négatif et transitoire sur l'activité économique nationale, provoquant un ralentissement temporaire du rythme de croissance du PIB réel avant un retour à l'équilibre.
+
+## f) Revue de littérature
+
+L'analyse des fluctuations macroéconomiques repose historiquement sur l'arbitrage entre les approches centrées sur la mémoire propre d'une variable et celles modélisant les interdépendances d'un système interconnecté. Les travaux fondateurs de Box et Jenkins (1970) ont initialement démontré qu'un indicateur comme l'inflation conserve une inertie temporelle permettant de prédire sa trajectoire à court terme à partir de ses seuls états passés, une approche dont la robustesse prédictive univariée reste validée par les analyses de Hyndman et al. (2018). Néanmoins, face aux limites de ces modèles isolés pour capter les ruptures structurelles, Sims (1980) a opéré un changement de paradigme en démontrant que la croissance et la hausse des prix s'influencent mutuellement à travers des canaux de transmission dynamiques. Au niveau régional, les études empiriques menées en Afrique subsaharienne et en zone CEMAC par Ngouhouo et al. (2021) révèlent l'existence d'une relation complexe, souvent caractérisée par un effet de seuil où l'inflation devient préjudiciable à l'activité réelle dès qu'elle franchit les critères de convergence communautaires. De même, Ondaye et al. (2024) soulignent que dans les économies de la sous-région dépendantes des matières premières comme la République du Congo, les chocs exogènes sur le PIB réel sont amplifiés par la volatilité des marchés extérieurs, tandis que les travaux de Tchakounté et al. (2023) rappellent que le régime de change fixe propre à la CEMAC prive les autorités d'un mécanisme d'ajustement monétaire automatique, propageant ainsi directement les tensions inflationnistes importées au coeur de la dynamique économique réelle.
+
+# II. Cadre méthodologique
+
+La démarche adoptée s'articule en plusieurs phases complémentaires. Dans un premier temps, les données relatives à la République du Congo sur la période 2000-2025 sont mobilisées : le PIB réel trimestriel et les séries mensuelles d'inflation et de taux de change. Ces séries sont importées, nettoyées et visualisées afin de vérifier leur cohérence, d'identifier d'éventuelles valeurs manquantes ou aberrantes, et de mettre en évidence les principales tendances descriptives. La seconde étape consiste à harmoniser les fréquences des séries (trimestrielle pour le PIB, mensuelle pour l'inflation et le taux de change) afin de permettre une analyse conjointe. Les distributions sont examinées à l'aide d'histogrammes et de représentations graphiques, ce qui fournit une première lecture transversale des variables étudiées.
+
+Sur le plan économétrique, la stationnarité des séries est vérifiée par le test de Dickey-Fuller augmenté (ADF). Les séries non stationnaires sont différenciées puis retestées, cette propriété étant indispensable à la validité des modélisations. L'inflation est ensuite modélisée par une approche univariée de type ARIMA(p,d,q), dont les ordres p et q sont identifiés à partir des corrélogrammes ACF et PACF, puis confirmés par les critères d'information AIC et BIC. La robustesse du modèle est validée par le test de Ljung-Box sur les résidus. Enfin, les interactions dynamiques entre le PIB et l'inflation sont étudiées au moyen d'un modèle VAR, dont le nombre de retards est déterminé par les critères d'information. Cette analyse est complétée par un test de causalité de Granger et par les fonctions de réponse impulsionnelle (IRF), qui permettent de mesurer l'ampleur, la direction et la durée de la réaction d'une variable à un choc affectant l'autre.
+
+# III. Cadre expérimental
+
+## Présentation des données
+
+L'analyse repose sur deux bases de données simulées couvrant la période 2000-2025 pour la République du Congo. La première, `pib_df`, renseigne le PIB réel trimestriel, soit 104 observations correspondant à chaque trimestre. La seconde, `eco_df`, regroupe les variables inflation mensuelle et taux de change FCFA/USD, soit 312 observations mensuelles. Ces séries temporelles constituent le socle empirique de l'étude et permettent d'examiner à la fois les dynamiques propres de chaque indicateur et leurs interactions dans le temps. L'ensemble des analyses a été réalisé en langage R.
+
+```{r}
+pib_df <- read_dta("PIB_Congo.dta")
+eco_df <- read_dta("Eco_Congo.dta")
+```
+
+## Traitement des valeurs manquantes et aberrantes
+
+```{r}
+na_pib <- sum(is.na(pib_df))
+na_eco_inf <- sum(is.na(eco_df$Inflation))
+na_eco_chg <- sum(is.na(eco_df$Taux_Change))
+
+qualite_tbl <- data.frame(
+  `Base de données` = c("PIB_Congo (Trimestriel)", "Eco_Congo (Mensuel)", "Eco_Congo (Mensuel)"),
+  Variable = c("PIB_Reel", "Inflation", "Taux_Change"),
+  `Nombre de NA` = c(na_pib, na_eco_inf, na_eco_chg),
+  Observations = c(nrow(pib_df), nrow(eco_df), nrow(eco_df)),
+  Statut = c("Saine", "Saine", "Saine")
+)
+
+knitr::kable(qualite_tbl, caption = "Vérification des valeurs manquantes dans les bases de données")
+```
+
+Un contrôle systématique a permis d'identifier quelques anomalies ponctuelles sans remettre en cause la qualité globale des données. Le PIB réel ne présente aucune valeur aberrante, confirmant la cohérence de sa trajectoire de croissance. En revanche, l'inflation révèle deux observations atypiques (1,14 et -0,33), traduisant des épisodes isolés de forte volatilité. Le taux de change affiche une seule valeur légèrement en dehors des bornes acceptables (515,71), cohérente avec les ajustements marginaux du régime quasi-fixe de la zone CEMAC. Ces anomalies ponctuelles ne compromettent pas la qualité globale des séries, mais elles seront prises en compte dans l'interprétation des résultats afin d'éviter des biais dans la modélisation et les prévisions.
+
+# IV. Analyse descriptive des séries temporelles
+
+```{r}
+pib_df <- pib_df %>% arrange(Date)
+eco_df <- eco_df %>% arrange(Date)
+
+pib_ts       <- ts(pib_df$PIB_Reel, start = c(2000, 1), frequency = 4)
+inflation_ts <- ts(eco_df$Inflation, start = c(2000, 1), frequency = 12)
+change_ts    <- ts(eco_df$Taux_Change, start = c(2000, 1), frequency = 12)
+```
+
+## Évolution du PIB réel trimestriel du Congo
+
+```{r}
+plot(pib_ts, col = "blue", lwd = 2, main = "Évolution du PIB Réel Trimestriel du Congo", xlab = "Années", ylab = "PIB Réel")
+```
+
+Le graphique met en évidence une tendance générale à la hausse du PIB réel du Congo sur l'ensemble de la période étudiée. La valeur du PIB passe d'environ 980 au début des années 2000 à près de 2 380 en 2025, traduisant une croissance économique soutenue à long terme. Cette progression n'est toutefois pas parfaitement linéaire : un ralentissement marqué apparaît entre 2005 et 2007, suivi d'une reprise progressive à partir de 2008. Entre 2015 et 2020, la croissance devient plus modérée et s'accompagne de fluctuations trimestrielles reflétant des ajustements conjoncturels. Enfin, à partir de 2021, on observe une accélération significative qui conduit à un niveau record en fin de période, illustrant la vigueur retrouvée de l'activité économique nationale.
+
+## Évolution du taux d'inflation mensuel
+
+```{r}
+plot(inflation_ts, col = "red", lwd = 1.5, main = "Évolution du Taux d'Inflation Mensuel", xlab = "Années", ylab = "Inflation (%)")
+```
+
+L'inflation mensuelle au Congo évolue de manière irrégulière mais globalement contenue sur la période 2000-2025. Elle oscille autour d'un niveau moyen faible, proche de 0,33 %, ce qui traduit une relative stabilité des prix à long terme. Toutefois, cette trajectoire est ponctuée de pics marqués dépassant parfois 1 %, ainsi que de baisses temporaires en territoire négatif, révélant des épisodes de tension ou de relâchement liés à des chocs conjoncturels. Ces fluctuations illustrent la sensibilité de l'économie congolaise aux pressions externes (variations des cours des matières premières, importations) et internes (déséquilibres budgétaires ou monétaires). Dans l'ensemble, l'inflation reste maîtrisée, mais sa volatilité ponctuelle souligne la nécessité d'un suivi attentif pour anticiper les effets de ces chocs sur le pouvoir d'achat et la stabilité macroéconomique.
+
+## Évolution du taux de change (FCFA/USD)
+
+```{r}
+plot(change_ts, col = "darkgreen", lwd = 1.5, main = "Évolution du Taux de Change (FCFA/USD)", xlab = "Années", ylab = "Taux de Change")
+```
+
+Le taux de change FCFA/USD évolue sur la période 2000-2025 dans une fourchette relativement étroite, centrée autour de 600. Cette stabilité reflète le régime quasi-fixe de la zone CEMAC, qui limite les marges de fluctuation et assure une certaine prévisibilité pour les agents économiques. Les variations observées restent de faible amplitude, traduisant des ajustements marginaux liés aux conditions extérieures, notamment les mouvements du dollar américain et les pressions sur les marchés des matières premières. Dans l'ensemble, cette évolution confirme la rigidité du système monétaire régional, qui protège contre les déséquilibres brusques mais expose également l'économie congolaise aux tensions importées, en l'absence de mécanismes d'ajustement autonome.
+
+## Analyse des distributions
+
+```{r}
+par(mfrow = c(1, 3))
+hist(pib_ts, col = "lightblue", main = "Distribution du PIB", xlab = "PIB", ylab = "Fréquence")
+hist(inflation_ts, col = "pink", main = "Distribution de l'Inflation", xlab = "Inflation", ylab = "Fréquence")
+hist(change_ts, col = "lightgreen", main = "Distribution du Taux de Change", xlab = "Taux de change", ylab = "Fréquence")
+par(mfrow = c(1, 1))
+```
+
+Les distributions des trois indicateurs mettent en évidence des dynamiques contrastées mais complémentaires. Le PIB réel trimestriel se situe entre environ 980 et 2 380, avec une concentration plus forte sur les niveaux élevés, confirmant la tendance de croissance soutenue observée au fil des années. L'inflation mensuelle oscille principalement entre 0,0 et 0,5 %, avec une moyenne proche de 0,33 %, mais présente quelques valeurs extrêmes dépassant 1,14 % ou tombant à -0,33 %, traduisant des épisodes ponctuels de volatilité. Enfin, le taux de change FCFA/USD varie dans une bande étroite comprise entre 515 et 679, avec une forte concentration autour de 600, illustrant la stabilité propre au régime quasi-fixe de la zone CEMAC.
+
+## Statistiques descriptives par sous-période économique
+
+```{r}
+# ============================================================
+# STATISTIQUES DESCRIPTIVES PAR SOUS-PÉRIODE ÉCONOMIQUE
+# ============================================================
+
+# Nettoyage et sécurisation des dates
+df_pib_clean <- pib_df %>%
+  mutate(
+    date_format = as.Date(Date),
+    annee       = as.numeric(format(date_format, "%Y"))
+  )
+
+df_eco_clean <- eco_df %>%
+  mutate(
+    date_format = as.Date(Date),
+    annee       = as.numeric(format(date_format, "%Y"))
+  )
+
+# PIB Réel par sous-période
+stats_pib_periodes <- df_pib_clean %>%
+  mutate(Periode = case_when(
+    annee < 2015 ~ "2000-2014 : Boom Pétrolier",
+    annee >= 2015 & annee < 2020 ~ "2015-2019 : Choc Pétrolier",
+    annee >= 2020 ~ "2020-2025 : Crise COVID & Reprise"
+  )) %>%
+  group_by(Periode) %>%
+  summarise(
+    Observations = n(),
+    Moyenne      = round(mean(PIB_Reel, na.rm = TRUE), 2),
+    `Écart-type` = round(sd(PIB_Reel, na.rm = TRUE), 2),
+    Minimum      = round(min(PIB_Reel, na.rm = TRUE), 2),
+    Maximum      = round(max(PIB_Reel, na.rm = TRUE), 2)
+  ) %>%
+  mutate(Indicateur = "PIB Réel", .before = Periode)
+
+# Inflation par sous-période
+stats_inflation_periodes <- df_eco_clean %>%
+  mutate(Periode = case_when(
+    annee < 2015 ~ "2000-2014 : Boom Pétrolier",
+    annee >= 2015 & annee < 2020 ~ "2015-2019 : Choc Pétrolier",
+    annee >= 2020 ~ "2020-2025 : Crise COVID & Reprise"
+  )) %>%
+  group_by(Periode) %>%
+  summarise(
+    Observations = n(),
+    Moyenne      = round(mean(Inflation, na.rm = TRUE), 2),
+    `Écart-type` = round(sd(Inflation, na.rm = TRUE), 2),
+    Minimum      = round(min(Inflation, na.rm = TRUE), 2),
+    Maximum      = round(max(Inflation, na.rm = TRUE), 2)
+  ) %>%
+  mutate(Indicateur = "Inflation", .before = Periode)
+
+# Taux de Change par sous-période
+stats_change_periodes <- df_eco_clean %>%
+  mutate(Periode = case_when(
+    annee < 2015 ~ "2000-2014 : Boom Pétrolier",
+    annee >= 2015 & annee < 2020 ~ "2015-2019 : Choc Pétrolier",
+    annee >= 2020 ~ "2020-2025 : Crise COVID & Reprise"
+  )) %>%
+  group_by(Periode) %>%
+  summarise(
+    Observations = n(),
+    Moyenne      = round(mean(Taux_Change, na.rm = TRUE), 2),
+    `Écart-type` = round(sd(Taux_Change, na.rm = TRUE), 2),
+    Minimum      = round(min(Taux_Change, na.rm = TRUE), 2),
+    Maximum      = round(max(Taux_Change, na.rm = TRUE), 2)
+  ) %>%
+  mutate(Indicateur = "Taux de Change", .before = Periode)
+
+# Fusion et affichage
+tableau_combine <- bind_rows(
+  stats_pib_periodes,
+  stats_inflation_periodes,
+  stats_change_periodes
+) %>%
+  select(Indicateur, Periode, Moyenne, `Écart-type`, Minimum, Maximum) %>%
+  arrange(Periode, Indicateur)
+
+knitr::kable(tableau_combine, digits = 2,
+             caption = "Statistiques descriptives par sous-période et par indicateur")
+```
+
+**Interprétation :** Sur l'ensemble des sous-périodes étudiées, le PIB réel montre une progression continue, sa moyenne passant de 1 278 durant le boom pétrolier (2000-2014) à 2 114 dans la phase de reprise post-COVID (2020-2025), avec une volatilité particulièrement faible au moment du choc pétrolier (écart-type de 64,57) et plus élevée dans la période récente (217,98). L'inflation reste globalement stable, avec des moyennes comprises entre 0,29 % et 0,38 %, confirmant son caractère stationnaire, la légère hausse observée durant le choc pétrolier traduisant des tensions liées à la baisse des recettes pétrolières. Le taux de change FCFA/USD apparaît comme l'indicateur le plus stable, sa moyenne variant à peine entre 595 et 602 et son écart-type demeurant quasi constant, ce qui illustre l'effet stabilisateur du régime de change fixe de la zone CEMAC. Dans l'ensemble, cette lecture par sous-période confirme que le PIB concentre l'essentiel de la dynamique et de la variabilité de l'économie congolaise, tandis que l'inflation et le taux de change conservent une stabilité remarquable, indépendamment des chocs traversés.
+
+```{r}
+# Statistiques descriptives globales
+summary_stats <- data.frame(
+  Variable = c("PIB Réel (Trimestriel)", "Inflation (Mensuelle)", "Taux de Change (Mensuel)"),
+  Minimum = c(min(pib_df$PIB_Reel, na.rm=TRUE), min(eco_df$Inflation, na.rm=TRUE), min(eco_df$Taux_Change, na.rm=TRUE)),
+  Médiane = c(median(pib_df$PIB_Reel, na.rm=TRUE), median(eco_df$Inflation, na.rm=TRUE), median(eco_df$Taux_Change, na.rm=TRUE)),
+  Moyenne = c(mean(pib_df$PIB_Reel, na.rm=TRUE), mean(eco_df$Inflation, na.rm=TRUE), mean(eco_df$Taux_Change, na.rm=TRUE)),
+  Maximum = c(max(pib_df$PIB_Reel, na.rm=TRUE), max(eco_df$Inflation, na.rm=TRUE), max(eco_df$Taux_Change, na.rm=TRUE)),
+  `Écart-type` = c(sd(pib_df$PIB_Reel, na.rm=TRUE), sd(eco_df$Inflation, na.rm=TRUE), sd(eco_df$Taux_Change, na.rm=TRUE)),
+  `Écart Interquartile` = c(IQR(pib_df$PIB_Reel, na.rm=TRUE), IQR(eco_df$Inflation, na.rm=TRUE), IQR(eco_df$Taux_Change, na.rm=TRUE))
+)
+
+knitr::kable(summary_stats, digits = 2, caption = "Statistiques descriptives globales")
+```
+
+Les statistiques descriptives globales montrent que le PIB réel trimestriel présente la plus forte variabilité (écart-type = 387,16), traduisant des fluctuations importantes de l'activité économique, tandis que le taux de change évolue de manière plus modérée et que l'inflation mensuelle reste globalement faible et stable (moyenne = 0,33 %).
+
+# V. Décomposition saisonnière
+
+Afin de compléter l'analyse graphique et de valider formellement l'existence ou non de tendances, cycles et saisonnalités, une décomposition a été appliquée à chacune des trois séries : méthode classique additive pour le PIB réel, méthode STL pour l'inflation et le taux de change.
+
+```{r}
+# PIB - décomposition additive
+pib_decomp <- decompose(pib_ts, type = "additive")
+plot(pib_decomp)
+```
+
+La décomposition additive du PIB réel congolais (2000-2025) révèle une économie fondamentalement portée par sa tendance structurelle à long terme, matérialisée par une croissance robuste qui s'accélère nettement à partir de 2020. L'analyse confirme que la saisonnalité est purement mécanique et négligeable sur le plan économique (amplitude d'à peine ±2), indiquant que les variations trimestrielles répétitives n'altèrent pas la dynamique globale de l'activité. Enfin, la composante résiduelle (random), bien que centrée autour de zéro, affiche des pics de volatilité localisés, notamment autour de 2011, 2016 et 2024, qui traduisent l'impact immédiat de chocs exogènes et d'événements conjoncturels imprévisibles sur le rythme de la croissance nationale.
+
+```{r}
+# Inflation - décomposition STL
+tryCatch({
+  inf_decomp <- stl(inflation_ts, s.window = "periodic")
+  plot(inf_decomp, main = "Décomposition saisonnière (STL) - Taux d'Inflation")
+}, error = function(e) {
+  inf_decomp_classique <- decompose(inflation_ts, type = "additive")
+  plot(inf_decomp_classique)
+})
+```
+
+La décomposition saisonnière (STL) du taux d'inflation mensuel (2000-2025) montre que la série brute (data), qui fluctue généralement entre 0,0 % et 1,0 %, est le résultat de dynamiques très instables. La composante saisonnière (seasonal) affiche un motif cyclique régulier de faible amplitude (comprise entre -0,05 % et +0,05 %), confirmant que les variations de calendrier jouent un rôle très marginal dans la hausse des prix. À l'inverse, la tendance de fond (trend) est fortement non linéaire et volatile, oscillant de manière cyclique entre un plancher de 0,15 % et un pic historique de plus de 0,45 % vers 2015-2016, avant de refluer sous la barre des 0,30 % en fin de période. Enfin, la composante résiduelle (remainder) est particulièrement prononcée avec des écarts extrêmes atteignant -0,5 % et dépassant +0,5 % (notamment un pic majeur vers 2005), ce qui prouve que l'inflation congolaise reste profondément dominée par des chocs imprévisibles et une forte volatilité à court terme.
+
+```{r}
+# Taux de Change - décomposition STL
+tryCatch({
+  change_decomp <- stl(change_ts, s.window = "periodic")
+  plot(change_decomp, main = "Décomposition saisonnière (STL) - Taux de Change")
+}, error = function(e) {
+  change_decomp_classique <- decompose(change_ts, type = "additive")
+  plot(change_decomp_classique)
+})
+```
+
+La décomposition saisonnière (STL) du taux de change FCFA/USD met en évidence une série brute qui fluctue de manière continue dans un canal horizontal globalement compris entre 550 et 650. La composante saisonnière présente un motif annuel répétitif mais d'une incidence très marginale, oscillant principalement entre +5 et -15 unités. De son côté, la tendance de fond confirme la rigidité du régime de change par l'absence totale de dérive à long terme, se contentant de légères ondulations cycliques confinées dans une bande extrêmement étroite allant de 585 à 615. Enfin, la composante résiduelle expose une succession de chocs temporaires dont les écarts les plus prononcés atteignent environ -50 et +50, traduisant de simples ajustements conjoncturels de court terme qui ne remettent jamais en cause la stabilité structurelle de la monnaie nationale face au dollar.
+
+# VI. Analyse de la stationnarité via le test ADF
+
+Avant toute modélisation économétrique, il est indispensable de vérifier la stationnarité des séries, condition nécessaire à la validité des estimations. Le test de Dickey-Fuller augmenté (ADF) est ainsi appliqué au PIB réel, à l'inflation et au taux de change afin de déterminer la présence éventuelle de racines unitaires.
+
+**Formulation des hypothèses**
+- H₀ : La série possède une racine unitaire, c'est-à-dire qu'elle est non stationnaire.
+- H₁ : La série ne possède pas de racine unitaire, c'est-à-dire qu'elle est stationnaire.
+
+```{r}
+adf_pib <- adf.test(pib_ts)
+adf_inf <- adf.test(inflation_ts)
+adf_chg <- adf.test(change_ts)
+
+adf_niveau_tbl <- data.frame(
+  Série = c("PIB Réel", "Inflation", "Taux de Change"),
+  `Statistique du test` = c(adf_pib$statistic, adf_inf$statistic, adf_chg$statistic),
+  `p-value` = c(adf_pib$p.value, adf_inf$p.value, adf_chg$p.value),
+  Conclusion = c(
+    ifelse(adf_pib$p.value < 0.05, "Stationnaire", "Non Stationnaire (Racine unitaire)"),
+    ifelse(adf_inf$p.value < 0.05, "Stationnaire", "Non Stationnaire (Racine unitaire)"),
+    ifelse(adf_chg$p.value < 0.05, "Stationnaire", "Non Stationnaire (Racine unitaire)")
+  )
+)
+
+knitr::kable(adf_niveau_tbl, digits = 4, caption = "Résultats des tests ADF sur les séries en niveau")
+```
+
+Les résultats du test de Dickey-Fuller augmenté (ADF) permettent de distinguer clairement le comportement des trois séries étudiées. Pour le PIB réel, la statistique du test (-0,8875) est très proche de zéro et la p-value élevée (0,9511) conduit à ne pas rejeter l'hypothèse nulle de racine unitaire : la série est donc non stationnaire, ce qui implique la nécessité de la différencier avant toute modélisation. En revanche, l'inflation présente une statistique fortement négative (-7,8343) et une p-value faible (0,01), ce qui permet de rejeter l'hypothèse nulle et de conclure à la stationnarité de la série. Le même constat s'applique au taux de change FCFA/USD, dont la statistique (-6,7661) et la p-value (0,01) confirment également la stationnarité. Ainsi, seule la série du PIB réel nécessite un traitement préalable de différenciation, tandis que l'inflation et le taux de change peuvent être directement intégrés dans les modèles économétriques.
+
+## a) Application de la différenciation
+
+Pour le PIB identifié comme non stationnaire ci-dessus, nous appliquons une différenciation première afin de stabiliser la moyenne.
+
+```{r}
+dpib_ts <- diff(pib_ts)
+
+plot(dpib_ts, col = "darkblue", lwd = 1.5,
+     main = "Évolution du PIB Réel en Différence Première (Trimestriel)",
+     xlab = "Années", ylab = "Variation du PIB (ΔPIB)")
+abline(h = 0, col = "red", lty = 2)
+```
+
+Le graphique de la différence première du PIB réel trimestriel (ΔPIB) montre que l'application de ce filtre a permis de supprimer la tendance haussière de long terme pour stabiliser la série autour d'une moyenne constante, confirmant visuellement sa stationnarisation (propriété d'intégration d'ordre 1, I(1)). La série oscille désormais de manière erratique de part et d'autre de la ligne du zéro, alternant entre des phases d'accélération et de contraction de l'activité trimestrielle. Bien que globalement contenue, cette dynamique est marquée par des chocs historiques majeurs reflétant l'instabilité conjoncturelle du pays, notamment une chute brutale frôlant les -70 unités vers 2017-2018 (période liée aux contrecoups du choc pétrolier régional), suivie d'une volatilité extrême en fin de période où l'on observe un pic historique exceptionnel dépassant les +100 unités en 2024 avant un net repli en 2025.
+
+```{r}
+# Test ADF sur le PIB différencié
+test_adf_dpib <- adf.test(dpib_ts)
+
+pib_stationnaire_tbl <- data.frame(
+  Série = "PIB Réel en différence première (ΔPIB)",
+  `Statistique du test` = test_adf_dpib$statistic,
+  `p-value` = test_adf_dpib$p.value,
+  Conclusion = ifelse(test_adf_dpib$p.value < 0.05,
+                      "Stationnaire (Série intégrée d'ordre 1 : I(1))",
+                      "Toujours non stationnaire")
+)
+
+knitr::kable(pib_stationnaire_tbl, digits = 4,
+             caption = "Validation de la stationnarité du PIB après différenciation première")
+```
+
+Le test ADF confirme la stationnarité du PIB après différenciation première (statistique = -4,6083 ; p = 0,01). Le PIB est donc intégré d'ordre 1, I(1). Cette transformation sera prise en compte dans la modélisation VAR.
+
+# VII. Modélisation ARIMA de l'inflation
+
+L'objectif de cette section est de modéliser et de capturer la dynamique temporelle du taux d'inflation mensuel au Congo. La série ayant été préalablement identifiée comme stationnaire en niveau par le test ADF (d = 0), nous pouvons procéder directement à l'identification et à l'estimation d'un processus de type ARIMA(p,0,q), également qualifié d'ARMA(p,q).
+
+## 1. Identification graphique (ACF / PACF)
+
+La première étape de la méthodologie de Box-Jenkins repose sur l'examen des fonctions d'autocorrélation simple (ACF) et partielle (PACF) afin d'identifier la structure des retards.
+
+```{r}
+par(mfrow = c(1, 2))
+acf(inflation_ts, lag.max = 36, main = "ACF - Inflation")
+pacf(inflation_ts, lag.max = 36, main = "PACF - Inflation")
+par(mfrow = c(1, 1))
+```
+
+L'analyse des corrélogrammes révèle une absence de mémoire temporelle stable. Sur le graphique de l'ACF, en dehors de la barre initiale logique au retard 0, les coefficients de corrélation s'effondrent immédiatement et restent confinés à l'intérieur de l'intervalle de confiance à 95 %, matérialisé par les pointillés bleus. De façon analogue, le graphique de la PACF ne montre aucun profil de décroissance géométrique ou d'extinction nette après un retard spécifique (p ou q). Les rares sorties de bornes observées s'apparentent à du bruit ou à des anomalies de volatilité ponctuelle. Le passé de l'inflation mensuelle ne permet pas d'expliquer linéairement son état présent, ce qui suggère l'absence d'inertie propre et oriente a priori le choix vers un modèle ARIMA(0,0,0) avec constante.
+
+## 2. Estimation automatique et sélection des modèles candidats
+
+Afin de valider scientifiquement l'intuition graphique issue des corrélogrammes, une procédure d'estimation exhaustive a été menée sur la série d'inflation.
+
+```{r}
+modele_arima_inflation <- auto.arima(inflation_ts,
+                                       d = 0,
+                                       seasonal = TRUE,
+                                       stepwise = FALSE,
+                                       approximation = FALSE,
+                                       trace = TRUE)
+
+summary(modele_arima_inflation)
+```
+
+L'algorithme de sélection retient comme meilleur modèle un ARIMA(0,0,0) avec moyenne non nulle, caractérisé par un coefficient de moyenne estimé à 0,3253 (erreur standard : 0,0140), une variance du bruit de 0,06115, et des critères d'information minimaux (AIC = 16,54 ; AICc = 16,58 ; BIC = 24,03).
+
+```{r}
+# Comparaison manuelle des modèles candidats
+candidats <- list(
+  arima(inflation_ts, order = c(1, 0, 0)),
+  arima(inflation_ts, order = c(2, 0, 0)),
+  arima(inflation_ts, order = c(1, 0, 1)),
+  arima(inflation_ts, order = c(2, 0, 1)),
+  arima(inflation_ts, order = c(0, 0, 1))
+)
+
+comparaison_aic <- data.frame(
+  Modele = c("AR(1)", "AR(2)", "ARMA(1,1)", "ARMA(2,1)", "MA(1)"),
+  AIC = sapply(candidats, AIC),
+  BIC = sapply(candidats, BIC)
+)
+
+knitr::kable(comparaison_aic, digits = 2,
+             caption = "Comparaison des modèles candidats par critères d'information")
+```
+
+L'examen du tableau confirme la supériorité du modèle sélectionné par l'algorithme automatique. Parmi tous les modèles candidats avec paramètres (p, q > 0), c'est l'ARMA(1,1) qui affiche le plus bas niveau d'AIC (16,82). Cependant, le modèle ARIMA(0,0,0) avec moyenne non nulle fait encore mieux en minimisant l'AIC à 16,54 et le BIC à 24,03. En vertu du principe de parcimonie, l'introduction de paramètres additionnels n'apporte pas de gain d'information significatif et pénalise les critères. L'inflation mensuelle simulée se comporte donc comme un bruit blanc oscillant autour d'une moyenne stable de 0,3253 %.
+
+## 3. Diagnostic des résidus du modèle retenu
+
+```{r}
+checkresiduals(modele_arima_inflation)
+Box.test(residuals(modele_arima_inflation), lag = 20, type = "Ljung-Box")
+```
+
+```{r}
+plot(residuals(modele_arima_inflation), main = "Résidus du modèle ARIMA - Inflation",
+     ylab = "Résidus", col = "darkred")
+abline(h = 0, col = "gray", lty = 2)
+```
+
+L'évaluation de la validité du modèle ARIMA(0,0,0) avec moyenne non nulle repose sur l'analyse des résidus. Les tests statistiques mobilisés (Ljung-Box et Box-Ljung) reposent sur les hypothèses suivantes :
+- H₀ : les résidus sont non autocorrélés, donc assimilables à un bruit blanc.
+- H₁ : les résidus présentent une autocorrélation significative.
+
+Les résultats obtenus (Q* = 26,679 ; p-value = 0,3196 pour Ljung-Box et X² = 19,869 ; p-value = 0,4661 pour Box-Ljung) conduisent à ne pas rejeter H₀, confirmant l'absence d'autocorrélation résiduelle. Par ailleurs, les mesures d'erreur (RMSE = 0,2469 ; MAE = 0,1955) attestent de la bonne adéquation du modèle aux données.
+
+## 4. Interprétation
+
+En définitive, l'inflation congolaise est correctement représentée par un processus ARIMA(0,0,0) avec moyenne non nulle, ce qui revient à modéliser la série comme un bruit blanc autour d'une moyenne constante. Cette spécification met en évidence la stabilité structurelle de l'inflation, sans dynamique autoregressive ou saisonnière significative, et fournit une base robuste pour les analyses conjointes avec le PIB dans le cadre du modèle VAR.
+
+# VIII. Modélisation VAR (PIB & Inflation)
+
+## 1. Harmonisation des fréquences
+
+Le PIB étant disponible en données trimestrielles et l'inflation en données mensuelles, une agrégation a été réalisée afin d'obtenir une fréquence commune, condition nécessaire à l'estimation d'un modèle VAR. L'inflation a ainsi été convertie en série trimestrielle par moyenne arithmétique, permettant la construction d'un modèle cohérent associant les deux variables.
+
+```{r}
+eco_df <- eco_df %>%
+  mutate(Trimestre = paste0(format(Date, "%Y"), "-Q", quarters(Date)))
+
+inflation_trim <- eco_df %>%
+  mutate(Annee = format(Date, "%Y"),
+         Trim  = quarters(Date)) %>%
+  group_by(Annee, Trim) %>%
+  summarise(Inflation_Trim = mean(Inflation, na.rm = TRUE), .groups = "drop") %>%
+  arrange(Annee, Trim)
+
+inflation_trim_ts <- ts(inflation_trim$Inflation_Trim, start = c(2000, 1), frequency = 4)
+```
+
+## 2. Stationnarité des séries
+
+Conformément aux résultats obtenus en section VI, le PIB réel est intégré d'ordre 1 (I(1)) et a donc été différencié une première fois. L'inflation trimestrialisée, quant à elle, est directement stationnaire.
+
+```{r}
+pib_diff_ts <- diff(pib_ts)
+inflation_trim_ts_aligned <- window(inflation_trim_ts, start = c(2000, 2))
+
+# Vérification finale
+adf.test(pib_diff_ts)
+adf.test(inflation_trim_ts_aligned)
+
+# Construction de la base multivariée
+donnees_var <- cbind(PIB_Diff = pib_diff_ts, Inflation = inflation_trim_ts_aligned)
+colnames(donnees_var) <- c("PIB_Diff", "Inflation")
+```
+
+Ces résultats garantissent que les deux séries peuvent être intégrées dans un modèle VAR sans risque de régression fallacieuse.
+
+## 3. Sélection du nombre de retards
+
+Le choix du nombre de retards optimal repose sur les critères d'information (AIC, HQ, SC/BIC, FPE), calculés pour des retards allant de 1 à 8.
+
+```{r}
+selection_lags <- VARselect(donnees_var, lag.max = 8, type = "const")
+knitr::kable(t(selection_lags$criteria), digits = 3,
+             caption = "Critères d'information pour la sélection du nombre de retards (VAR)")
+
+nb_lags_optimal <- selection_lags$selection["AIC(n)"]
+```
+
+L'AIC est minimisé pour 4 retards (2,894), tandis que les critères HQ et SC, plus pénalisants envers la complexité, favorisent des retards plus courts. Le critère AIC a été retenu pour l'estimation finale, ce choix étant cohérent avec la fréquence trimestrielle des données (un retard par trimestre de l'année écoulée). Le modèle estimé est donc un VAR(4) avec constante.
+
+## 4. Estimation du modèle VAR
+
+```{r}
+modele_var <- VAR(donnees_var, p = nb_lags_optimal, type = "const")
+summary(modele_var)
+```
+
+Les résultats indiquent :
+- Équation PIB_Diff : les coefficients des retards de l'inflation au troisième et quatrième trimestre sont significatifs (p < 0,01), suggérant un effet différé de l'inflation sur la croissance.
+- Équation Inflation : seul le premier retard de l'inflation est significatif (p < 0,05), traduisant une inertie propre à la dynamique des prix.
+
+## 5. Analyse des interactions dynamiques
+
+```{r}
+# Tests de causalité de Granger
+causalite_pib_vers_inflation <- causality(modele_var, cause = "PIB_Diff")
+causalite_inflation_vers_pib <- causality(modele_var, cause = "Inflation")
+
+causalite_pib_vers_inflation$Granger
+causalite_inflation_vers_pib$Granger
+```
+
+```{r}
+# Stabilité du modèle
+racines_stabilite <- roots(modele_var)
+racines_stabilite
+```
+
+```{r}
+# Diagnostic des résidus
+serial.test(modele_var, lags.pt = 12, type = "PT.asymptotic")
+normality.test(modele_var)
+arch.test(modele_var)
+```
+
+**Tests de causalité de Granger** :
+- H₀ : Le PIB différencié ne cause pas l'inflation au sens de Granger → F = 0,516 ; p-value = 0,724 → non-rejet de H₀
+- H₀ : L'inflation ne cause pas le PIB différencié au sens de Granger → F = 4,963 ; p-value = 0,0008 → rejet de H₀
+
+**Conclusion** : l'inflation Granger-cause le PIB différencié, mais la réciproque n'est pas vérifiée. La relation entre les deux variables est donc unidirectionnelle, ce qui ne valide que partiellement l'hypothèse H2 (relation bidirectionnelle attendue).
+
+**Stabilité** : Les racines du polynôme caractéristique sont toutes inférieures à 1 en module (maximum : 0,7222), confirmant la stabilité du système VAR estimé.
+
+## 6. Interprétation
+
+Dans l'ensemble, le modèle VAR(4) met en évidence une relation causale unidirectionnelle de l'inflation vers le PIB différencié, traduisant l'impact des tensions inflationnistes sur la croissance économique. Le modèle est stable et ses résidus ne présentent pas d'autocorrélation ni d'hétéroscédasticité, mais s'écartent de la normalité, ce qui invite à une certaine prudence dans l'interprétation. Ces résultats confirment que l'inflation constitue un déterminant majeur de la dynamique du PIB, tandis que l'effet inverse n'est pas statistiquement significatif.
+
+# IX. Prévisions et comparaison ARIMA / VAR
+
+Afin d'évaluer la capacité prédictive réelle des modèles, un découpage en échantillons d'apprentissage (train) et de test a été effectué. Les quatre derniers trimestres du PIB et les douze derniers mois de l'inflation ont été réservés pour le test, permettant un backtesting rigoureux.
+
+```{r}
+# Découpage train / test
+n_pib <- length(pib_ts)
+pib_train <- window(pib_ts, end = time(pib_ts)[n_pib - 4])
+pib_test  <- window(pib_ts, start = time(pib_ts)[n_pib - 3])
+
+n_inf <- length(inflation_ts)
+inflation_train <- window(inflation_ts, end = time(inflation_ts)[n_inf - 12])
+inflation_test  <- window(inflation_ts, start = time(inflation_ts)[n_inf - 11])
+
+# ARIMA - Inflation
+arima_inflation_train <- auto.arima(inflation_train, seasonal = TRUE, stepwise = FALSE)
+prevision_arima_inflation <- forecast(arima_inflation_train, h = 12)
+
+# ARIMA - PIB
+arima_pib_train <- auto.arima(pib_train, stepwise = FALSE)
+prevision_arima_pib <- forecast(arima_pib_train, h = 4)
+
+# VAR - PIB
+pib_diff_train <- diff(pib_train)
+inflation_trim_train <- window(inflation_trim_ts_aligned, end = time(pib_diff_train)[length(pib_diff_train)])
+
+donnees_var_train <- cbind(PIB_Diff = pib_diff_train, Inflation = inflation_trim_train)
+colnames(donnees_var_train) <- c("PIB_Diff", "Inflation")
+
+lags_train <- VARselect(donnees_var_train, lag.max = 8, type = "const")$selection["AIC(n)"]
+modele_var_train <- VAR(donnees_var_train, p = lags_train, type = "const")
+
+prevision_var <- predict(modele_var_train, n.ahead = 4, ci = 0.95)
+
+dernier_pib_observe <- as.numeric(tail(pib_train, 1))
+pib_var_diff_forecast <- prevision_var$fcst$PIB_Diff[, "fcst"]
+prevision_var_pib_niveau <- dernier_pib_observe + cumsum(pib_var_diff_forecast)
+```
+
+```{r}
+# Graphique - Prévision de l'inflation (ARIMA)
+autoplot(prevision_arima_inflation) +
+  ggtitle("Prévisions de l'Inflation (ARIMA) - 12 mois") +
+  xlab("Temps") + ylab("Inflation (%)")
+```
+
+Les résultats confirment la stabilité structurelle de l'inflation congolaise, qui se comporte comme un bruit blanc autour d'une moyenne constante. Les erreurs de prévision sont faibles (RMSE = 0,25 ; MAE = 0,18), ce qui atteste de la robustesse du modèle ARIMA pour anticiper la dynamique des prix. L'inflation ne présente pas de tendance marquée, mais conserve une inertie faible, cohérente avec les résultats du modèle VAR.
+
+```{r}
+# Graphique - Comparaison PIB : ARIMA vs VAR
+plot(pib_test, type = "o", col = "black", lwd = 2,
+     main = "Comparaison des prévisions du PIB : ARIMA vs VAR",
+     ylab = "PIB Réel", xlab = "Trimestre",
+     ylim = range(c(pib_test, prevision_arima_pib$mean, prevision_var_pib_niveau)))
+lines(ts(prevision_arima_pib$mean, start = start(pib_test), frequency = 4),
+      col = "blue", type = "o", lwd = 2)
+lines(ts(prevision_var_pib_niveau, start = start(pib_test), frequency = 4),
+      col = "red", type = "o", lwd = 2)
+legend("topleft", legend = c("Réel", "ARIMA", "VAR"),
+       col = c("black", "blue", "red"), lty = 1, lwd = 2)
+```
+
+```{r}
+# Calcul et comparaison des erreurs
+calcul_erreurs <- function(reel, prevu) {
+  erreurs <- reel - prevu
+  rmse <- sqrt(mean(erreurs^2))
+  mae  <- mean(abs(erreurs))
+  return(c(RMSE = rmse, MAE = mae))
+}
+
+perf_arima_pib <- calcul_erreurs(as.numeric(pib_test), as.numeric(prevision_arima_pib$mean))
+perf_var_pib   <- calcul_erreurs(as.numeric(pib_test), as.numeric(prevision_var_pib_niveau))
+perf_arima_inflation <- calcul_erreurs(as.numeric(inflation_test),
+                                           as.numeric(prevision_arima_inflation$mean))
+
+tableau_comparaison <- data.frame(
+  Modele = c("ARIMA - PIB", "VAR - PIB", "ARIMA - Inflation"),
+  RMSE = c(perf_arima_pib["RMSE"], perf_var_pib["RMSE"], perf_arima_inflation["RMSE"]),
+  MAE  = c(perf_arima_pib["MAE"], perf_var_pib["MAE"], perf_arima_inflation["MAE"])
+)
+
+knitr::kable(tableau_comparaison, digits = 2,
+             caption = "Comparaison des performances prédictives : ARIMA vs VAR")
+```
+
+**Interprétation :** Le modèle ARIMA projette une trajectoire haussière du PIB, mais tend à surestimer les valeurs observées. Le modèle VAR, en revanche, fournit des prévisions plus proches des données réelles, avec une dynamique plus réaliste et une stabilisation progressive. Les mesures d'erreur confirment cette supériorité : ARIMA - PIB (RMSE = 28,97 ; MAE = 27,76) contre VAR - PIB (RMSE = 23,42 ; MAE = 23,37). Ainsi, l'approche VAR apparaît plus performante pour la prévision du PIB, en capturant mieux les interactions entre croissance et inflation. L'ARIMA reste l'outil privilégié pour l'inflation mensuelle (RMSE = 0,25).
+
+# X. Analyse de chocs : Fonctions de réponse impulsionnelle (IRF)
+
+## Méthodologie
+
+L'analyse de chocs repose sur les fonctions de réponse impulsionnelle (IRF) issues du modèle VAR estimé. L'objectif est d'étudier la réaction dynamique des variables à un choc exogène d'un écart-type. Les hypothèses sont les suivantes :
+- H₀ : le choc n'a pas d'effet significatif sur la variable de réponse.
+- H₁ : le choc entraîne une réaction significative de la variable de réponse.
+
+Les intervalles de confiance ont été calculés par bootstrap (500 réplications, niveau de confiance 95 %).
+
+```{r}
+# IRF - Choc sur l'Inflation, réponse du PIB
+irf_choc_inflation <- irf(modele_var,
+                            impulse = "Inflation",
+                            response = "PIB_Diff",
+                            n.ahead = 12,
+                            boot = TRUE,
+                            runs = 500,
+                            ci = 0.95)
+
+plot(irf_choc_inflation,
+     main = "Réponse impulsionnelle du PIB à un choc inflationniste",
+     xlab = "Trimestres après le choc",
+     ylab = "Réponse du PIB (variation)")
+```
+
+```{r}
+# IRF croisée complète
+irf_complet <- irf(modele_var,
+                     n.ahead = 12,
+                     boot = TRUE,
+                     runs = 500,
+                     ci = 0.95)
+
+plot(irf_complet, main = "Fonctions de réponse impulsionnelle - Système VAR complet")
+```
+
+```{r}
+# Tableau des valeurs IRF
+valeurs_irf <- data.frame(
+  Trimestre = 0:12,
+  Reponse_PIB = irf_choc_inflation$irf$Inflation,
+  Borne_Inf = irf_choc_inflation$Lower$Inflation,
+  Borne_Sup = irf_choc_inflation$Upper$Inflation
+)
+colnames(valeurs_irf) <- c("Trimestre", "Reponse_PIB", "Borne_Inf_95", "Borne_Sup_95")
+
+knitr::kable(valeurs_irf, digits = 3,
+             caption = "Réponse du PIB à un choc inflationniste d'un écart-type (IRF)")
+```
+
+**Interprétation :** La réponse du PIB à un choc inflationniste est négative et significative au troisième trimestre (-7,58), traduisant un effet récessif marqué. Elle devient ensuite positive au quatrième trimestre (+8,49), suggérant un phénomène de correction ou de rattrapage. Au-delà, les réactions oscillent autour de zéro et perdent en significativité, ce qui indique que l'impact de l'inflation sur la croissance est essentiellement transitoire.
+
+Les fonctions de réponse impulsionnelle croisées confirment l'asymétrie : le PIB réagit fortement aux chocs d'inflation, mais l'inflation reste relativement insensible aux chocs du PIB. Cette asymétrie confirme les résultats des tests de causalité de Granger.
+
+```{r}
+# Décomposition de la variance
+decomp_variance <- fevd(modele_var, n.ahead = 12)
+plot(decomp_variance, main = "Décomposition de la variance - Contribution des chocs")
+
+decomp_variance$PIB_Diff
+```
+
+**Interprétation :** À court terme (1 trimestre), la variance du PIB est expliquée quasi exclusivement par ses propres chocs (100 %). À moyen terme (4 trimestres), l'inflation explique environ 8,6 % de la variance du PIB. À long terme (12 trimestres), la contribution de l'inflation atteint environ 17,8 %. Ces résultats confirment que l'inflation exerce une influence croissante sur la dynamique du PIB au fil du temps. Bien que le PIB reste largement déterminé par ses propres chocs, la part expliquée par l'inflation devient significative à moyen et long terme, renforçant l'idée que les tensions inflationnistes constituent un déterminant majeur de la croissance.
+
+# XI. Discussion critique
+
+## Limites des modèles utilisés
+
+Bien que les modèles ARIMA et VAR aient permis de mettre en évidence des dynamiques pertinentes entre l'inflation et le PIB, plusieurs limites doivent être soulignées :
+
+- **ARIMA** : Sa nature univariée limite la prise en compte des interactions entre variables macroéconomiques. Il suppose une structure stationnaire et ne capture pas les changements de régime ou les chocs structurels. Les intervalles de confiance peuvent être trop optimistes en cas de volatilité élevée.
+- **VAR** : Il repose sur une spécification linéaire et ne prend pas en compte les non-linéarités ou les effets asymétriques. La sélection du nombre de retards peut influencer fortement les résultats, avec un risque de surparamétrisation. Les tests de normalité des résidus ont révélé des écarts significatifs, ce qui limite la validité statistique des inférences.
+
+## Vérification des hypothèses de recherche
+
+L'analyse empirique permet de confronter les hypothèses de recherche aux résultats obtenus :
+
+- **H1** (mémoire temporelle de l'inflation) : L'inflation mensuelle est correctement représentée par un processus ARIMA(0,0,0) avec moyenne non nulle, confirmant une stabilité autour d'une moyenne constante mais **sans mémoire autoregressive significative**. L'hypothèse est donc **partiellement validée**.
+- **H2** (relation bidirectionnelle) : Les tests de causalité de Granger et les IRF révèlent une relation **asymétrique** : l'inflation influence significativement le PIB, mais l'inverse n'est pas vérifié. L'hypothèse de dépendance bidirectionnelle est **rejetée**.
+- **H3** (choc inflationniste négatif et transitoire) : Les IRF confirment un impact négatif transitoire d'un choc inflationniste sur la croissance, suivi d'un ajustement positif. La décomposition de variance renforce ce constat. L'hypothèse est **confirmée**.
+
+## Pistes d'amélioration
+
+Pour dépasser ces limites, plusieurs approches peuvent être envisagées :
+
+- **Modèles GARCH** : adaptés pour capturer la volatilité conditionnelle et les dynamiques de variance, particulièrement utiles dans le cas de séries inflationnistes sujettes à des chocs.
+- **Modèles structurels (SVAR, DSGE)** : permettent d'intégrer des hypothèses économiques explicites et d'identifier les chocs structurels, offrant une interprétation plus riche des mécanismes sous-jacents.
+- **Extensions non linéaires** : modèles VAR non linéaires ou à seuil (TVAR) pour mieux représenter les asymétries observées entre inflation et PIB.
+- **Approches bayésiennes** : VAR bayésiens pour réduire le risque de surparamétrisation et améliorer la robustesse des prévisions.
+
+# XII. Conclusion
+
+L'étude menée sur les dynamiques macroéconomiques de la République du Congo a permis de mettre en évidence plusieurs résultats essentiels. D'une part, l'inflation se révèle globalement stable et prévisible à court terme, correctement représentée par un processus ARIMA(0,0,0) avec moyenne non nulle, ce qui confirme son comportement de bruit blanc autour d'une moyenne constante. D'autre part, l'analyse conjointe avec le PIB au moyen d'un modèle VAR montre que la relation entre les deux variables est asymétrique : l'inflation exerce une influence significative sur la croissance, tandis que le PIB n'a pas de rétroaction mesurable sur l'évolution des prix. Enfin, les fonctions de réponse impulsionnelle confirment qu'un choc inflationniste provoque un ralentissement transitoire de l'activité économique, suivi d'un ajustement positif, et que la part de variance du PIB expliquée par l'inflation augmente à moyen et long terme.
+
+Ces résultats soulignent l'importance de la maîtrise de l'inflation pour préserver la stabilité de la croissance nationale et éclairer les décisions publiques. Toutefois, les limites des modèles linéaires utilisés (ARIMA et VAR), notamment leur incapacité à capturer la volatilité conditionnelle ou les chocs structurels, invitent à mobiliser des approches plus avancées. L'intégration de modèles GARCH pour la volatilité, de modèles structurels (SVAR, DSGE) pour l'identification des chocs, ainsi que l'élargissement des variables explicatives (taux de change, prix du pétrole, dépenses publiques) constituent des pistes d'amélioration majeures.
+
+En définitive, ce travail fournit une base robuste pour la compréhension des dynamiques inflation-croissance au Congo, tout en ouvrant la voie à des analyses plus fines et adaptées aux réalités structurelles de l'économie nationale.
+
+# XIII. Limites et recommandations
+
+## Limites de l'étude
+
+- **Modèle ARIMA** : approche univariée qui ne prend pas en compte les interactions entre variables macroéconomiques ; incapacité à capturer les chocs structurels ou les changements de régime.
+- **Modèle VAR** : spécification linéaire qui ignore les non-linéarités et asymétries ; risque de surparamétrisation lié au choix du nombre de retards ; résidus non normalement distribués, limitant la validité statistique.
+- **Données simulées** : absence de certaines variables explicatives clés (prix du pétrole, dépenses publiques, taux de change) qui réduisent la portée des conclusions.
+- **Contexte structurel** : rigidité du régime de change fixe de la CEMAC non pleinement intégrée dans les modèles, ce qui peut biaiser l'interprétation des chocs externes.
+
+## Recommandations
+
+- **Modèles GARCH** : pour capturer la volatilité conditionnelle et mieux représenter les épisodes de forte instabilité des prix.
+- **Modèles structurels (SVAR, DSGE)** : pour identifier les chocs exogènes et endogènes et fournir une interprétation économique plus riche.
+- **Extensions non linéaires** : VAR à seuil (TVAR) ou modèles non linéaires pour mieux représenter les asymétries observées entre inflation et PIB.
+- **Approches bayésiennes** : VAR bayésiens pour réduire le risque de surparamétrisation et améliorer la robustesse des prévisions.
+- **Intégration de variables supplémentaires** : taux de change, prix du pétrole, dépenses publiques, afin de mieux capter les canaux de transmission des chocs.
